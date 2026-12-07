@@ -193,8 +193,10 @@ namespace RaidReady
             return Mathf.Min(diamond, lobes);
         }
 
+        private static readonly float[] BoltPoints = { 0.15f, 0.65f, -0.28f, -0.05f, 0.0f, -0.05f, -0.15f, -0.65f, 0.30f, 0.08f, 0.02f, 0.08f };
+
         private static float Bolt(float u, float v)
-            => Poly(u, v, new[] { 0.15f, 0.65f, -0.28f, -0.05f, 0.0f, -0.05f, -0.15f, -0.65f, 0.30f, 0.08f, 0.02f, 0.08f });
+            => Poly(u, v, BoltPoints);
 
         private static float Dumbbell(float u, float v)
         {
@@ -235,7 +237,7 @@ namespace RaidReady
             // tilted: barrel, flange, plunger rod and cap, needle
             float c = Mathf.Cos(0.785f), sn = Mathf.Sin(0.785f);
             float ru = u * c + v * sn, rv = -u * sn + v * c;
-            float barrel = Box(ru - 0.0f, rv, 0.34f, 0.15f);
+            float barrel = Box(ru, rv, 0.34f, 0.15f);
             float flange = Box(ru + 0.34f, rv, 0.05f, 0.27f);
             float rod = Box(ru + 0.52f, rv, 0.18f, 0.05f);
             float cap = Box(ru + 0.72f, rv, 0.04f, 0.17f);
@@ -258,7 +260,7 @@ namespace RaidReady
         {
             // burger: top bun, patty, bottom bun
             float top = Mathf.Max(Circle(u, v, 0f, 0.02f, 0.5f), 0.12f - v);
-            float patty = Box(u, v - 0.0f, 0.52f, 0.07f);
+            float patty = Box(u, v, 0.52f, 0.07f);
             float bottom = Box(u, v + 0.28f, 0.46f, 0.12f);
             return Mathf.Min(top, Mathf.Min(patty, bottom));
         }

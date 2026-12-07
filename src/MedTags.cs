@@ -44,16 +44,17 @@ namespace RaidReady
                 var fx = meds.HealthEffectsComponent;
                 if (fx != null)
                 {
-                    if (fx.DamageEffects.ContainsKey(EDamageEffectType.HeavyBleeding)) tag |= Tag.HeavyBleed;
-                    if (fx.DamageEffects.ContainsKey(EDamageEffectType.LightBleeding)) tag |= Tag.LightBleed;
-                    if (fx.DamageEffects.ContainsKey(EDamageEffectType.Fracture)) tag |= Tag.Fracture;
-                    if (fx.DamageEffects.ContainsKey(EDamageEffectType.DestroyedPart)) tag |= Tag.Surgery;
-                    if (fx.DamageEffects.ContainsKey(EDamageEffectType.Pain)) tag |= Tag.Pain;
+                    var left = meds.MedKitComponent != null ? meds.MedKitComponent.HpResource : float.MaxValue;
+                    if (Fits(fx, EDamageEffectType.HeavyBleeding, left)) tag |= Tag.HeavyBleed;
+                    if (Fits(fx, EDamageEffectType.LightBleeding, left)) tag |= Tag.LightBleed;
+                    if (Fits(fx, EDamageEffectType.Fracture, left)) tag |= Tag.Fracture;
+                    if (Fits(fx, EDamageEffectType.DestroyedPart, left)) tag |= Tag.Surgery;
+                    if (Fits(fx, EDamageEffectType.Pain, left)) tag |= Tag.Pain;
                 }
 
                 // Sanitar-type kits heal 1 HP a tick, not worth a health badge.
                 var kit = meds.MedKitComponent;
-                if (kit != null && kit.HpResourceRate >= 10f && kit.MaxHpResource > 0) tag |= Tag.Heal;
+                if (kit != null && kit.HpResourceRate >= 10f && kit.MaxHpResource > 0 && kit.HpResource >= 1f) tag |= Tag.Heal;
 
                 if (meds.Template.ParentId?.ToString() == StimulatorBase)
                 {
@@ -72,6 +73,10 @@ namespace RaidReady
             }
             return tag;
         }
+
+        // A partly used kit only counts for what its remaining HP can still pay for.
+        private static bool Fits(HealthEffectsComponent fx, EDamageEffectType type, float hpLeft)
+            => fx.DamageEffects.TryGetValue(type, out var spec) && (spec == null || hpLeft >= spec.Cost);
 
         // What a stim is good for, from its buff list. Plain syringe when nothing stands out.
         private static Tag StimTags(string buffsName)
