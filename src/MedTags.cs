@@ -67,12 +67,16 @@ namespace LoadoutCheck
                 var fx = food.HealthEffectsComponent;
                 if (fx != null)
                 {
-                    if (fx.HealthEffects.ContainsKey(EHealthFactorType.Hydration)) tag |= Tag.Water;
-                    if (fx.HealthEffects.ContainsKey(EHealthFactorType.Energy)) tag |= Tag.Food;
+                    if (Gives(fx, EHealthFactorType.Hydration)) tag |= Tag.Water;
+                    if (Gives(fx, EHealthFactorType.Energy)) tag |= Tag.Food;
                 }
             }
             return tag;
         }
+
+        // Canned food and sweets drain hydration, so only a positive value counts.
+        private static bool Gives(HealthEffectsComponent fx, EHealthFactorType type)
+            => fx.HealthEffects.TryGetValue(type, out var spec) && spec != null && spec.Value > 0f;
 
         // A partly used kit only counts for what its remaining HP can still pay for.
         private static bool Fits(HealthEffectsComponent fx, EDamageEffectType type, float hpLeft)
