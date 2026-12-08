@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RaidReady
+namespace LoadoutCheck
 {
     // Badges are drawn in code (distance fields) so the mod ships no image files.
     // Shape and colour both differ, so they stay readable for colour-blind players.

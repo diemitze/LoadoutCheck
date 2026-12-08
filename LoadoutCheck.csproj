@@ -2,8 +2,8 @@
   <Import Project="..\..\ported-4.1\Spt41.Client.props" />
 
   <PropertyGroup>
-    <AssemblyName>RaidReady</AssemblyName>
-    <RootNamespace>RaidReady</RootNamespace>
+    <AssemblyName>LoadoutCheck</AssemblyName>
+    <RootNamespace>LoadoutCheck</RootNamespace>
     <AssemblyVersion>0.1.0</AssemblyVersion>
     <FileVersion>$(AssemblyVersion)</FileVersion>
     <Version>$(AssemblyVersion)</Version>

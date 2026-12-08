@@ -4,14 +4,14 @@ using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
 
-namespace RaidReady
+namespace LoadoutCheck
 {
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
     [BepInProcess("EscapeFromTarkov.exe")]
     public sealed class Plugin : BaseUnityPlugin
     {
-        public const string PluginGuid = "com.20fpsguy.raidready";
-        public const string PluginName = "RaidReady";
+        public const string PluginGuid = "com.20fpsguy.loadoutcheck";
+        public const string PluginName = "Loadout Check";
         public const string PluginVersion = "0.1.0";
 
         internal static ManualLogSource Log;

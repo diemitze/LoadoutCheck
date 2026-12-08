@@ -9,7 +9,7 @@ using EFT.UI.Matchmaker;
 using HarmonyLib;
 using TMPro;
 
-namespace RaidReady
+namespace LoadoutCheck
 {
     // Pressing READY with gaps in the loadout asks for confirmation first.
     internal static class ReadyCheck

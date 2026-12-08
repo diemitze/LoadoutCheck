@@ -4,7 +4,7 @@ using EFT;
 using EFT.HealthSystem;
 using EFT.InventoryLogic;
 
-namespace RaidReady
+namespace LoadoutCheck
 {
     [Flags]
     internal enum Tag

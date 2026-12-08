@@ -4,12 +4,12 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace RaidReady
+namespace LoadoutCheck
 {
     [HarmonyPatch(typeof(ItemView), nameof(ItemView.NewItemView))]
     internal static class ItemBadgePatch
     {
-        private const string RootName = "RR_Badges";
+        private const string RootName = "LC_Badges";
 
         [HarmonyPostfix]
         private static void Postfix(ItemView __instance, Item item)
