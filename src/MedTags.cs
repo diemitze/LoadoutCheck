@@ -24,6 +24,7 @@ namespace LoadoutCheck
         Stamina = 2048,
         Carry = 4096,
         Focus = 8192,
+        Radiation = 16384,
     }
 
     // Read straight off the item template and the game's stimulator config, so modded
@@ -50,6 +51,7 @@ namespace LoadoutCheck
                     if (Fits(fx, EDamageEffectType.Fracture, left)) tag |= Tag.Fracture;
                     if (Fits(fx, EDamageEffectType.DestroyedPart, left)) tag |= Tag.Surgery;
                     if (Fits(fx, EDamageEffectType.Pain, left)) tag |= Tag.Pain;
+                    if (Plugin.ShowRadiation.Value && fx.DamageEffects.ContainsKey(EDamageEffectType.RadExposure)) tag |= Tag.Radiation;
                 }
 
                 // Sanitar-type kits heal 1 HP a tick, not worth a health badge.
@@ -129,7 +131,7 @@ namespace LoadoutCheck
 
         public static readonly Tag[] Order =
         {
-            Tag.HeavyBleed, Tag.LightBleed, Tag.Fracture, Tag.Surgery, Tag.Pain, Tag.Heal,
+            Tag.HeavyBleed, Tag.LightBleed, Tag.Fracture, Tag.Surgery, Tag.Pain, Tag.Radiation, Tag.Heal,
             Tag.BigHeal, Tag.Regen, Tag.Stamina, Tag.Carry, Tag.Focus, Tag.Stim,
             Tag.Water, Tag.Food,
         };

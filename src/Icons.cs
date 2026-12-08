@@ -46,6 +46,7 @@ namespace LoadoutCheck
                 case Tag.Regen: bg = new Color(0.05f, 0.60f, 0.45f); fg = Color.white; break;
                 case Tag.Stamina: bg = new Color(0.50f, 0.68f, 0.10f); fg = Color.white; break;
                 case Tag.Carry: bg = new Color(0.38f, 0.44f, 0.56f); fg = Color.white; break;
+                case Tag.Radiation: bg = new Color(0.90f, 0.76f, 0.08f); fg = new Color(0.08f, 0.08f, 0.08f); break;
                 case Tag.Focus: bg = new Color(0.78f, 0.25f, 0.58f); fg = Color.white; break;
                 case Tag.Water: bg = new Color(0.14f, 0.50f, 0.85f); fg = Color.white; break;
                 default: bg = new Color(0.55f, 0.36f, 0.20f); fg = Color.white; break;
@@ -116,6 +117,8 @@ namespace LoadoutCheck
                     return Bolt(u, v);
                 case Tag.Carry:
                     return Dumbbell(u, v);
+                case Tag.Radiation:
+                    return Trefoil(u, v);
                 case Tag.Focus:
                     return Eye(u, v);
                 case Tag.Fracture:
@@ -194,6 +197,20 @@ namespace LoadoutCheck
         }
 
         private static readonly float[] BoltPoints = { 0.15f, 0.65f, -0.28f, -0.05f, 0.0f, -0.05f, -0.15f, -0.65f, 0.30f, 0.08f, 0.02f, 0.08f };
+
+        private static float Trefoil(float u, float v)
+        {
+            float r = Mathf.Sqrt(u * u + v * v);
+            float a = Mathf.Atan2(v, u);
+            float blades = float.MaxValue;
+            for (int i = 0; i < 3; i++)
+            {
+                float diff = Mathf.Abs(Mathf.Repeat(a - (Mathf.PI / 2f + i * 2f * Mathf.PI / 3f) + Mathf.PI, 2f * Mathf.PI) - Mathf.PI);
+                float d = Mathf.Max(Mathf.Max(r - 0.74f, 0.30f - r), (diff - Mathf.PI / 6f) * Mathf.Max(r, 0.3f));
+                blades = Mathf.Min(blades, d);
+            }
+            return Mathf.Min(blades, r - 0.12f);
+        }
 
         private static float Bolt(float u, float v)
             => Poly(u, v, BoltPoints);

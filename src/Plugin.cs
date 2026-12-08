@@ -16,6 +16,7 @@ namespace LoadoutCheck
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> ShowBadges;
+        internal static ConfigEntry<bool> ShowRadiation;
         internal static ConfigEntry<int> BadgeSize;
         internal static ConfigEntry<bool> AskBeforeRaid;
         internal static ConfigEntry<bool> CheckFood;
@@ -29,6 +30,8 @@ namespace LoadoutCheck
 
             ShowBadges = Config.Bind("Badges", "Show badges", true,
                 "Small icons on meds showing what they fix: heavy bleed, light bleed, fracture, pain, HP, stims, water, food.");
+            ShowRadiation = Config.Bind("Badges", "Show radiation badge", false,
+                "Badge on meds that remove radiation exposure. Off by default because vanilla radiation is rare.");
             BadgeSize = Config.Bind("Badges", "Badge size", 20,
                 new ConfigDescription("Icon size in pixels.", new AcceptableValueRange<int>(12, 40)));
 
