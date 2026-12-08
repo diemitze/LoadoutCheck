@@ -4,7 +4,7 @@
   <PropertyGroup>
     <AssemblyName>LoadoutCheck</AssemblyName>
     <RootNamespace>LoadoutCheck</RootNamespace>
-    <AssemblyVersion>0.1.0</AssemblyVersion>
+    <AssemblyVersion>1.0.0</AssemblyVersion>
     <FileVersion>$(AssemblyVersion)</FileVersion>
     <Version>$(AssemblyVersion)</Version>
     <Nullable>disable</Nullable>
