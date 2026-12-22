@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace LoadoutCheck
 {
@@ -15,6 +17,9 @@ namespace LoadoutCheck
             if (Cache.TryGetValue(tag, out var s) && s != null) return s;
             var tex = Build(tag);
             s = Sprite.Create(tex, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), 100f);
+            // nothing in the scene owns these, keep a level unload from taking them
+            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            s.hideFlags = HideFlags.DontUnloadUnusedAsset;
             Cache[tag] = s;
             return s;
         }
@@ -66,8 +71,8 @@ namespace LoadoutCheck
                     float u = (x + 0.5f) / Size * 2f - 1f;
                     float v = (y + 0.5f) / Size * 2f - 1f;
 
-                    float disc = Mathf.Sqrt(u * u + v * v) - 0.96f;
-                    float ring = Mathf.Abs(Mathf.Sqrt(u * u + v * v) - 0.90f) - 0.07f;
+                    float disc = MathF.Sqrt(u * u + v * v) - 0.96f;
+                    float ring = MathF.Abs(MathF.Sqrt(u * u + v * v) - 0.90f) - 0.07f;
                     float glyph = Glyph(tag, u, v);
 
                     Color c = Color.clear;
@@ -82,16 +87,21 @@ namespace LoadoutCheck
             return tex;
         }
 
-        private static float Cover(float d) => Mathf.Clamp01(0.5f - d * Size * 0.5f);
+        private static float Clamp01(float x) => Math.Clamp(x, 0f, 1f);
+
+        private static float Repeat(float t, float length) => t - MathF.Floor(t / length) * length;
+
+        private static float Cover(float d) => Clamp01(0.5f - d * Size * 0.5f);
 
         private static Color Over(Color under, Color over, float cover)
         {
             float a = over.a * cover;
             float outA = a + under.a * (1f - a);
             if (outA <= 0f) return Color.clear;
-            var rgb = (new Vector3(over.r, over.g, over.b) * a
-                     + new Vector3(under.r, under.g, under.b) * under.a * (1f - a)) / outA;
-            return new Color(rgb.x, rgb.y, rgb.z, outA);
+            float rest = under.a * (1f - a);
+            return new Color((over.r * a + under.r * rest) / outA,
+                             (over.g * a + under.g * rest) / outA,
+                             (over.b * a + under.b * rest) / outA, outA);
         }
 
         // Signed distance of the white glyph, negative inside.
@@ -101,18 +111,18 @@ namespace LoadoutCheck
             {
                 case Tag.HeavyBleed:
                     // two drops, the big one in front
-                    return Mathf.Min(Drop(u + 0.30f, v - 0.12f, 0.34f), Drop(u - 0.22f, v + 0.06f, 0.46f));
+                    return MathF.Min(Drop(u + 0.30f, v - 0.12f, 0.34f), Drop(u - 0.22f, v + 0.06f, 0.46f));
                 case Tag.LightBleed:
                     // hollow drop, so it reads as the lighter sibling of the two filled drops
-                    return Mathf.Max(Drop(u, v, 0.62f), -Drop(u / 0.55f, (v - 0.03f) / 0.55f + 0.03f, 0.62f) * 0.55f);
+                    return MathF.Max(Drop(u, v, 0.62f), -Drop(u / 0.55f, (v - 0.03f) / 0.55f + 0.03f, 0.62f) * 0.55f);
                 case Tag.Stim:
                     return Syringe(u, v);
                 case Tag.Surgery:
-                    return Mathf.Abs(Plus(u, v) + 0.06f) - 0.06f;
+                    return MathF.Abs(Plus(u, v) + 0.06f) - 0.06f;
                 case Tag.BigHeal:
                     return Heart(u, v);
                 case Tag.Regen:
-                    return Mathf.Max(Heart(u, v), -Heart(u / 0.55f, v / 0.55f) * 0.55f);
+                    return MathF.Max(Heart(u, v), -Heart(u / 0.55f, v / 0.55f) * 0.55f);
                 case Tag.Stamina:
                     return Bolt(u, v);
                 case Tag.Carry:
@@ -136,21 +146,21 @@ namespace LoadoutCheck
 
         private static float Box(float u, float v, float hx, float hy)
         {
-            float dx = Mathf.Abs(u) - hx, dy = Mathf.Abs(v) - hy;
-            return Mathf.Sqrt(Mathf.Max(dx, 0f) * Mathf.Max(dx, 0f) + Mathf.Max(dy, 0f) * Mathf.Max(dy, 0f))
-                 + Mathf.Min(Mathf.Max(dx, dy), 0f);
+            float dx = MathF.Abs(u) - hx, dy = MathF.Abs(v) - hy;
+            return MathF.Sqrt(MathF.Max(dx, 0f) * MathF.Max(dx, 0f) + MathF.Max(dy, 0f) * MathF.Max(dy, 0f))
+                 + MathF.Min(MathF.Max(dx, dy), 0f);
         }
 
         private static float Circle(float u, float v, float cx, float cy, float r)
-            => Mathf.Sqrt((u - cx) * (u - cx) + (v - cy) * (v - cy)) - r;
+            => MathF.Sqrt((u - cx) * (u - cx) + (v - cy) * (v - cy)) - r;
 
         // Distance to a segment, minus radius: a capsule.
         private static float Capsule(float u, float v, float ax, float ay, float bx, float by, float r)
         {
             float pax = u - ax, pay = v - ay, bax = bx - ax, bay = by - ay;
-            float h = Mathf.Clamp01((pax * bax + pay * bay) / (bax * bax + bay * bay));
+            float h = Clamp01((pax * bax + pay * bay) / (bax * bax + bay * bay));
             float dx = pax - bax * h, dy = pay - bay * h;
-            return Mathf.Sqrt(dx * dx + dy * dy) - r;
+            return MathF.Sqrt(dx * dx + dy * dy) - r;
         }
 
         // Teardrop: a circle with a cone to a point above it. Height ~ 2.6 * r.
@@ -163,11 +173,11 @@ namespace LoadoutCheck
             // cone: half-planes tangent to the circle, meeting at the apex
             float d = apex - cy;
             float sin = r / d;
-            float cos = Mathf.Sqrt(1f - sin * sin);
+            float cos = MathF.Sqrt(1f - sin * sin);
             float nx = cos, ny = sin;
-            float du = Mathf.Abs(u) * nx + (v - apex) * ny;
-            float cone = Mathf.Max(du, (cy + r * sin) - v);
-            return Mathf.Min(circle, cone);
+            float du = MathF.Abs(u) * nx + (v - apex) * ny;
+            float cone = MathF.Max(du, (cy + r * sin) - v);
+            return MathF.Min(circle, cone);
         }
 
         private static float Bone(float u, float v)
@@ -176,40 +186,40 @@ namespace LoadoutCheck
             const float ax = -0.42f, ay = -0.42f, bx = 0.42f, by = 0.42f;
             float shaft = Capsule(u, v, ax, ay, bx, by, 0.12f);
             float k = 0.13f, o = 0.12f;
-            float knobs = Mathf.Min(
-                Mathf.Min(Circle(u, v, ax - o, ay + o, k), Circle(u, v, ax + o, ay - o, k)),
-                Mathf.Min(Circle(u, v, bx - o, by + o, k), Circle(u, v, bx + o, by - o, k)));
-            return Mathf.Min(shaft, knobs);
+            float knobs = MathF.Min(
+                MathF.Min(Circle(u, v, ax - o, ay + o, k), Circle(u, v, ax + o, ay - o, k)),
+                MathF.Min(Circle(u, v, bx - o, by + o, k), Circle(u, v, bx + o, by - o, k)));
+            return MathF.Min(shaft, knobs);
         }
 
         private static float Plus(float u, float v)
-            => Mathf.Min(Box(u, v, 0.14f, 0.5f), Box(u, v, 0.5f, 0.14f));
+            => MathF.Min(Box(u, v, 0.14f, 0.5f), Box(u, v, 0.5f, 0.14f));
 
         private static float Heart(float u, float v)
         {
             const float a = 0.28f, c = -0.04f;
             float k = a * 0.7071f;
             // square turned 45 degrees plus a circle on each upper side
-            float ru = (Mathf.Abs(u) + (v - c)) * 0.7071f, rv = (-Mathf.Abs(u) + (v - c)) * 0.7071f;
-            float diamond = Mathf.Max(Mathf.Abs(ru) - a, Mathf.Abs(rv) - a);
-            float lobes = Circle(Mathf.Abs(u), v, k, c + k, a);
-            return Mathf.Min(diamond, lobes);
+            float ru = (MathF.Abs(u) + (v - c)) * 0.7071f, rv = (-MathF.Abs(u) + (v - c)) * 0.7071f;
+            float diamond = MathF.Max(MathF.Abs(ru) - a, MathF.Abs(rv) - a);
+            float lobes = Circle(MathF.Abs(u), v, k, c + k, a);
+            return MathF.Min(diamond, lobes);
         }
 
         private static readonly float[] BoltPoints = { 0.15f, 0.65f, -0.28f, -0.05f, 0.0f, -0.05f, -0.15f, -0.65f, 0.30f, 0.08f, 0.02f, 0.08f };
 
         private static float Trefoil(float u, float v)
         {
-            float r = Mathf.Sqrt(u * u + v * v);
-            float a = Mathf.Atan2(v, u);
+            float r = MathF.Sqrt(u * u + v * v);
+            float a = MathF.Atan2(v, u);
             float blades = float.MaxValue;
             for (int i = 0; i < 3; i++)
             {
-                float diff = Mathf.Abs(Mathf.Repeat(a - (Mathf.PI / 2f + i * 2f * Mathf.PI / 3f) + Mathf.PI, 2f * Mathf.PI) - Mathf.PI);
-                float d = Mathf.Max(Mathf.Max(r - 0.74f, 0.30f - r), (diff - Mathf.PI / 6f) * Mathf.Max(r, 0.3f));
-                blades = Mathf.Min(blades, d);
+                float diff = MathF.Abs(Repeat(a - (MathF.PI / 2f + i * 2f * MathF.PI / 3f) + MathF.PI, 2f * MathF.PI) - MathF.PI);
+                float d = MathF.Max(MathF.Max(r - 0.74f, 0.30f - r), (diff - MathF.PI / 6f) * MathF.Max(r, 0.3f));
+                blades = MathF.Min(blades, d);
             }
-            return Mathf.Min(blades, r - 0.12f);
+            return MathF.Min(blades, r - 0.12f);
         }
 
         private static float Bolt(float u, float v)
@@ -218,16 +228,16 @@ namespace LoadoutCheck
         private static float Dumbbell(float u, float v)
         {
             float bar = Box(u, v, 0.55f, 0.06f);
-            float inner = Mathf.Min(Box(u - 0.34f, v, 0.08f, 0.30f), Box(u + 0.34f, v, 0.08f, 0.30f));
-            float outer = Mathf.Min(Box(u - 0.50f, v, 0.06f, 0.20f), Box(u + 0.50f, v, 0.06f, 0.20f));
-            return Mathf.Min(bar, Mathf.Min(inner, outer));
+            float inner = MathF.Min(Box(u - 0.34f, v, 0.08f, 0.30f), Box(u + 0.34f, v, 0.08f, 0.30f));
+            float outer = MathF.Min(Box(u - 0.50f, v, 0.06f, 0.20f), Box(u + 0.50f, v, 0.06f, 0.20f));
+            return MathF.Min(bar, MathF.Min(inner, outer));
         }
 
         private static float Eye(float u, float v)
         {
             // almond: two big circles overlapped, with the pupil cut out
-            float lens = Mathf.Max(Circle(u, v, 0f, -0.5f, 0.72f), Circle(u, v, 0f, 0.5f, 0.72f));
-            return Mathf.Max(lens, -Circle(u, v, 0f, 0f, 0.17f));
+            float lens = MathF.Max(Circle(u, v, 0f, -0.5f, 0.72f), Circle(u, v, 0f, 0.5f, 0.72f));
+            return MathF.Max(lens, -Circle(u, v, 0f, 0f, 0.17f));
         }
 
         // Signed distance to a polygon given as x,y pairs, negative inside.
@@ -240,19 +250,19 @@ namespace LoadoutCheck
             {
                 float ax = pts[i * 2], ay = pts[i * 2 + 1], bx = pts[j * 2], by = pts[j * 2 + 1];
                 float ex = bx - ax, ey = by - ay, wx = u - ax, wy = v - ay;
-                float t = Mathf.Clamp01((wx * ex + wy * ey) / (ex * ex + ey * ey));
+                float t = Clamp01((wx * ex + wy * ey) / (ex * ex + ey * ey));
                 float dx = wx - ex * t, dy = wy - ey * t;
-                d = Mathf.Min(d, dx * dx + dy * dy);
+                d = MathF.Min(d, dx * dx + dy * dy);
                 if ((ay > v) != (by > v) && u < (bx - ax) * (v - ay) / (by - ay) + ax) inside = !inside;
             }
-            d = Mathf.Sqrt(d);
+            d = MathF.Sqrt(d);
             return inside ? -d : d;
         }
 
         private static float Syringe(float u, float v)
         {
             // tilted: barrel, flange, plunger rod and cap, needle
-            float c = Mathf.Cos(0.785f), sn = Mathf.Sin(0.785f);
+            float c = MathF.Cos(0.785f), sn = MathF.Sin(0.785f);
             float ru = u * c + v * sn, rv = -u * sn + v * c;
             float barrel = Box(ru, rv, 0.34f, 0.15f);
             float flange = Box(ru + 0.34f, rv, 0.05f, 0.27f);
@@ -260,26 +270,26 @@ namespace LoadoutCheck
             float cap = Box(ru + 0.72f, rv, 0.04f, 0.17f);
             float needle = Box(ru - 0.60f, rv, 0.26f, 0.035f);
             float tip = Box(ru - 0.36f, rv, 0.04f, 0.09f);
-            return Mathf.Min(Mathf.Min(barrel, flange), Mathf.Min(Mathf.Min(rod, cap), Mathf.Min(needle, tip)));
+            return MathF.Min(MathF.Min(barrel, flange), MathF.Min(MathF.Min(rod, cap), MathF.Min(needle, tip)));
         }
 
         private static float Pill(float u, float v)
         {
             // tilted capsule with a gap line across the middle
-            float c = Mathf.Cos(0.7f), s = Mathf.Sin(0.7f);
+            float c = MathF.Cos(0.7f), s = MathF.Sin(0.7f);
             float ru = u * c + v * s, rv = -u * s + v * c;
             float body = Capsule(ru, rv, -0.26f, 0f, 0.26f, 0f, 0.26f);
             float gap = Box(ru, rv, 0.035f, 0.5f);
-            return Mathf.Max(body, -gap);
+            return MathF.Max(body, -gap);
         }
 
         private static float Food(float u, float v)
         {
             // burger: top bun, patty, bottom bun
-            float top = Mathf.Max(Circle(u, v, 0f, 0.02f, 0.5f), 0.12f - v);
+            float top = MathF.Max(Circle(u, v, 0f, 0.02f, 0.5f), 0.12f - v);
             float patty = Box(u, v, 0.52f, 0.07f);
             float bottom = Box(u, v + 0.28f, 0.46f, 0.12f);
-            return Mathf.Min(top, Mathf.Min(patty, bottom));
+            return MathF.Min(top, MathF.Min(patty, bottom));
         }
     }
 }

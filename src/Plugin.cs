@@ -1,6 +1,7 @@
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using UnityEngine;
 
@@ -8,13 +9,13 @@ namespace LoadoutCheck
 {
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
     [BepInProcess("EscapeFromTarkov.exe")]
-    public sealed class Plugin : BaseUnityPlugin
+    public sealed class Plugin : BasePlugin
     {
         public const string PluginGuid = "com.20fpsguy.loadoutcheck";
         public const string PluginName = "Loadout Check";
-        public const string PluginVersion = "1.0.0";
+        public const string PluginVersion = "2.0.0";
 
-        internal static ManualLogSource Log;
+        internal static ManualLogSource Logger;
         internal static ConfigEntry<bool> ShowBadges;
         internal static ConfigEntry<bool> ShowRadiation;
         internal static ConfigEntry<int> BadgeSize;
@@ -24,9 +25,9 @@ namespace LoadoutCheck
 
         private Harmony _harmony;
 
-        private void Awake()
+        public override void Load()
         {
-            Log = Logger;
+            Logger = Log;
 
             ShowBadges = Config.Bind("Badges", "Show badges", true,
                 "Small icons on meds showing what they fix: heavy bleed, light bleed, fracture, pain, HP, stims, water, food.");
@@ -44,13 +45,14 @@ namespace LoadoutCheck
 
             _harmony = new Harmony(PluginGuid);
             _harmony.PatchAll(typeof(Plugin).Assembly);
-            Log.LogInfo($"{PluginName} {PluginVersion} loaded");
+            Logger.LogInfo($"{PluginName} {PluginVersion} loaded");
         }
 
-        private void OnDestroy()
+        public override bool Unload()
         {
             _harmony?.UnpatchSelf();
             Icons.Clear();
+            return true;
         }
     }
 }

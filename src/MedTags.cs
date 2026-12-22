@@ -31,8 +31,6 @@ namespace LoadoutCheck
     // meds and stims get badges too.
     internal static class MedTags
     {
-        private const string StimulatorBase = "5448f3a64bdc2d60728b456a";
-
         // Heal rate (HP per second) from which a stim counts as a big, fast heal.
         private const float BigHealRate = 3f;
 
@@ -40,7 +38,8 @@ namespace LoadoutCheck
         {
             var tag = Tag.None;
 
-            if (item is Meds meds)
+            var meds = item.TryCast<Meds>();
+            if (meds != null)
             {
                 var fx = meds.HealthEffectsComponent;
                 if (fx != null)
@@ -58,15 +57,15 @@ namespace LoadoutCheck
                 var kit = meds.MedKitComponent;
                 if (kit != null && kit.HpResourceRate >= 10f && kit.MaxHpResource > 0 && kit.HpResource >= 1f) tag |= Tag.Heal;
 
-                if (meds.Template.ParentId?.ToString() == StimulatorBase)
+                if (meds.TryCast<EFT.InventoryLogic.Stimulator>() != null)
                 {
                     var stim = StimTags(fx?.StimulatorBuffs);
                     tag |= stim == Tag.None ? Tag.Stim : stim;
                 }
             }
-            else if (item is FoodDrink food)
+            else
             {
-                var fx = food.HealthEffectsComponent;
+                var fx = item.TryCast<FoodDrink>()?.HealthEffectsComponent;
                 if (fx != null)
                 {
                     if (Gives(fx, EHealthFactorType.Hydration)) tag |= Tag.Water;

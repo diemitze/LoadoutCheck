@@ -14,7 +14,7 @@ namespace LoadoutCheck
         [HarmonyPostfix]
         private static void Postfix(ItemView __instance, Item item)
         {
-            if (!(__instance is GridItemView)) return;
+            if (__instance.TryCast<GridItemView>() == null) return;
 
             // item views are pooled, so a reused one may still carry the last item's badges
             var old = __instance.transform.Find(RootName);
@@ -25,8 +25,8 @@ namespace LoadoutCheck
             var tags = MedTags.Of(item);
             if (tags == Tag.None) return;
 
-            var root = new GameObject(RootName, typeof(RectTransform));
-            var rt = (RectTransform)root.transform;
+            var root = new GameObject(RootName);
+            var rt = root.AddComponent<RectTransform>();
             rt.SetParent(__instance.transform, false);
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
             rt.anchoredPosition = new Vector2(2f, -16f);
@@ -41,14 +41,14 @@ namespace LoadoutCheck
                 // a 1x1 cell only fits three; top-left under the name keeps the HP and count text readable
                 if (++shown > 3) break;
 
-                var go = new GameObject(tag.ToString(), typeof(RectTransform), typeof(Image));
-                var irt = (RectTransform)go.transform;
+                var go = new GameObject(tag.ToString());
+                var irt = go.AddComponent<RectTransform>();
                 irt.SetParent(rt, false);
                 irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(0f, 1f);
                 irt.sizeDelta = new Vector2(size, size);
                 irt.anchoredPosition = new Vector2(x, 0f);
 
-                var img = go.GetComponent<Image>();
+                var img = go.AddComponent<Image>();
                 img.sprite = Icons.Get(tag);
                 img.raycastTarget = false;
                 x += size + 1f;
