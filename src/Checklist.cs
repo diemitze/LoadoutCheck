@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.Matchmaker;
 using HarmonyLib;
 using TMPro;
+using UnityEngine;
 
 namespace LoadoutCheck
 {
@@ -16,25 +18,27 @@ namespace LoadoutCheck
         public static bool Bypass;
         public const string NL = "\n";
 
-        public static List<string> Missing(IEftSession session)
+        public static List<Gap> Missing(IEftSession session)
         {
-            var missing = new List<string>();
+            var missing = new List<Gap>();
             try
             {
                 var inv = session?.Profile?.Inventory;
                 if (inv == null) return missing;
 
-                // the secured container can't be opened in raid, so its contents don't count
+                // secured container: meds count, everything else in there doesn't
                 var secure = new HashSet<IntPtr>();
                 var secureItem = inv.Equipment.GetSlot(EquipmentSlot.SecuredContainer)?.ContainedItem;
                 if (secureItem != null)
                     foreach (var i in ToManaged(ItemExtensions.GetAllItems(secureItem))) secure.Add(i.Pointer);
 
-                var usable = ToManaged(inv.GetPlayerItems(EPlayerItems.Equipment)).Where(i => !secure.Contains(i.Pointer)).ToList();
+                var all = ToManaged(inv.GetPlayerItems(EPlayerItems.Equipment));
+                var usable = all.Where(i => !secure.Contains(i.Pointer)).ToList();
 
                 var have = new HashSet<Tag>();
-                foreach (var item in usable)
+                foreach (var item in all)
                 {
+                    if (secure.Contains(item.Pointer) && item.TryCast<Meds>() == null) continue;
                     var t = MedTags.Of(item);
                     foreach (var tag in MedTags.Order)
                         if ((t & tag) != 0) have.Add(tag);
@@ -70,12 +74,12 @@ namespace LoadoutCheck
             return list;
         }
 
-        private static void Need(List<string> missing, HashSet<Tag> have, Tag tag, string text)
+        private static void Need(List<Gap> missing, HashSet<Tag> have, Tag tag, string text)
         {
-            if (!have.Contains(tag)) missing.Add(text);
+            if (!have.Contains(tag)) missing.Add(new Gap(text, Icons.Background(tag)));
         }
 
-        private static void Ammo(List<string> missing, Inventory inv, List<Item> usable)
+        private static void Ammo(List<Gap> missing, Inventory inv, List<Item> usable)
         {
             var guns = new[] { EquipmentSlot.FirstPrimaryWeapon, EquipmentSlot.SecondPrimaryWeapon, EquipmentSlot.Holster }
                 .Select(s => inv.Equipment.GetSlot(s)?.ContainedItem?.TryCast<Weapon>())
@@ -84,7 +88,7 @@ namespace LoadoutCheck
 
             if (guns.Count == 0)
             {
-                missing.Add("A weapon");
+                missing.Add(new Gap("A weapon", GunColor));
                 return;
             }
 
@@ -96,8 +100,30 @@ namespace LoadoutCheck
             {
                 ammoByCaliber.TryGetValue(gun.AmmoCaliber, out var have);
                 if (have < Plugin.MinAmmo.Value)
-                    missing.Add($"Ammo for {LocalizationExtensions.Localized(gun.ShortName, (string)null)} ({have} of {Plugin.MinAmmo.Value})");
+                    missing.Add(new Gap($"Ammo for {LocalizationExtensions.Localized(gun.ShortName, (string)null)}  <color=#8A8A8A>{have} / {Plugin.MinAmmo.Value}</color>", GunColor));
             }
+        }
+
+        private static readonly Color GunColor = new Color(0.75f, 0.75f, 0.75f);
+
+        public static string Message(List<Gap> missing)
+        {
+            var rows = missing.Select(g => $"<color=#{ColorUtility.ToHtmlStringRGB(g.Color)}>▌</color> {g.Text}");
+            return "You are about to deploy without:" + NL + NL
+                + "<line-height=130%>" + string.Join(NL, rows) + "</line-height>" + NL + NL
+                + "<color=#8A8A8A>Continue to map selection anyway?</color>";
+        }
+    }
+
+    internal readonly struct Gap
+    {
+        public readonly string Text;
+        public readonly Color Color;
+
+        public Gap(string text, Color color)
+        {
+            Text = text;
+            Color = color;
         }
     }
 
@@ -120,7 +146,7 @@ namespace LoadoutCheck
             var missing = ReadyCheck.Missing(ctl.Session);
             if (missing.Count == 0 || ItemUiContext.Instance == null) return true;
 
-            var text = "You are missing:" + ReadyCheck.NL + ReadyCheck.NL + "- " + string.Join(ReadyCheck.NL + "- ", missing) + ReadyCheck.NL + ReadyCheck.NL + "Continue to map selection anyway?";
+            var text = ReadyCheck.Message(missing);
             Action accept = () =>
             {
                 ReadyCheck.Bypass = true;
@@ -129,6 +155,8 @@ namespace LoadoutCheck
             };
             Action cancel = () => { };
             ItemUiContext.Instance.ShowMessageWindow(text, accept, cancel, "NOT READY?", 0f, false, TextAlignmentOptions.Left, false, false);
+            if (Plugin.WarningSound.Value && Singleton<GUISounds>.Instantiated)
+                Singleton<GUISounds>.Instance.PlayUISound(EUISoundType.ErrorMessage);
             return false;
         }
     }

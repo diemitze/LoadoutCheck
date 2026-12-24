@@ -35,27 +35,32 @@ namespace LoadoutCheck
             Cache.Clear();
         }
 
-        private static Texture2D Build(Tag tag)
+        public static Color Background(Tag tag)
         {
-            Color bg, fg;
             switch (tag)
             {
-                case Tag.HeavyBleed: bg = new Color(0.62f, 0.04f, 0.06f); fg = Color.white; break;
-                case Tag.LightBleed: bg = new Color(0.88f, 0.25f, 0.30f); fg = Color.white; break;
-                case Tag.Fracture: bg = new Color(0.92f, 0.52f, 0.08f); fg = Color.white; break;
-                case Tag.Pain: bg = new Color(0.45f, 0.30f, 0.80f); fg = Color.white; break;
-                case Tag.Heal: bg = new Color(0.16f, 0.62f, 0.28f); fg = Color.white; break;
-                case Tag.Stim: bg = new Color(0.08f, 0.60f, 0.66f); fg = Color.white; break;
-                case Tag.Surgery: bg = new Color(0.15f, 0.30f, 0.62f); fg = Color.white; break;
-                case Tag.BigHeal: bg = new Color(0.05f, 0.60f, 0.45f); fg = Color.white; break;
-                case Tag.Regen: bg = new Color(0.05f, 0.60f, 0.45f); fg = Color.white; break;
-                case Tag.Stamina: bg = new Color(0.50f, 0.68f, 0.10f); fg = Color.white; break;
-                case Tag.Carry: bg = new Color(0.38f, 0.44f, 0.56f); fg = Color.white; break;
-                case Tag.Radiation: bg = new Color(0.90f, 0.76f, 0.08f); fg = new Color(0.08f, 0.08f, 0.08f); break;
-                case Tag.Focus: bg = new Color(0.78f, 0.25f, 0.58f); fg = Color.white; break;
-                case Tag.Water: bg = new Color(0.14f, 0.50f, 0.85f); fg = Color.white; break;
-                default: bg = new Color(0.55f, 0.36f, 0.20f); fg = Color.white; break;
+                case Tag.HeavyBleed: return new Color(0.62f, 0.04f, 0.06f);
+                case Tag.LightBleed: return new Color(0.88f, 0.25f, 0.30f);
+                case Tag.Fracture: return new Color(0.92f, 0.52f, 0.08f);
+                case Tag.Pain: return new Color(0.45f, 0.30f, 0.80f);
+                case Tag.Heal: return new Color(0.16f, 0.62f, 0.28f);
+                case Tag.Stim: return new Color(0.08f, 0.60f, 0.66f);
+                case Tag.Surgery: return new Color(0.15f, 0.30f, 0.62f);
+                case Tag.BigHeal: return new Color(0.05f, 0.60f, 0.45f);
+                case Tag.Regen: return new Color(0.05f, 0.60f, 0.45f);
+                case Tag.Stamina: return new Color(0.50f, 0.68f, 0.10f);
+                case Tag.Carry: return new Color(0.38f, 0.44f, 0.56f);
+                case Tag.Radiation: return new Color(0.90f, 0.76f, 0.08f);
+                case Tag.Focus: return new Color(0.78f, 0.25f, 0.58f);
+                case Tag.Water: return new Color(0.14f, 0.50f, 0.85f);
+                default: return new Color(0.55f, 0.36f, 0.20f);
             }
+        }
+
+        private static Texture2D Build(Tag tag)
+        {
+            Color bg = Background(tag);
+            Color fg = tag == Tag.Radiation ? new Color(0.08f, 0.08f, 0.08f) : Color.white;
 
             var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false)
             {

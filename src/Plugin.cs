@@ -13,7 +13,7 @@ namespace LoadoutCheck
     {
         public const string PluginGuid = "com.20fpsguy.loadoutcheck";
         public const string PluginName = "Loadout Check";
-        public const string PluginVersion = "2.0.0";
+        public const string PluginVersion = "2.1.0";
 
         internal static ManualLogSource Logger;
         internal static ConfigEntry<bool> ShowBadges;
@@ -21,6 +21,7 @@ namespace LoadoutCheck
         internal static ConfigEntry<int> BadgeSize;
         internal static ConfigEntry<bool> AskBeforeRaid;
         internal static ConfigEntry<bool> CheckFood;
+        internal static ConfigEntry<bool> WarningSound;
         internal static ConfigEntry<int> MinAmmo;
 
         private Harmony _harmony;
@@ -40,6 +41,8 @@ namespace LoadoutCheck
                 "Warn and ask for confirmation before the map list when meds, ammo or a weapon are missing. PMC raids only.");
             CheckFood = Config.Bind("Checklist", "Check food and water", true,
                 "Include food and water in the checklist.");
+            WarningSound = Config.Bind("Checklist", "Warning sound", true,
+                "Play a sound when the warning pops up.");
             MinAmmo = Config.Bind("Checklist", "Minimum rounds", 90,
                 new ConfigDescription("Rounds for your weapon's caliber you should carry.", new AcceptableValueRange<int>(10, 500)));
 
