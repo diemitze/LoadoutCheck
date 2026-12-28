@@ -13,7 +13,7 @@ namespace LoadoutCheck
     {
         public const string PluginGuid = "com.20fpsguy.loadoutcheck";
         public const string PluginName = "Loadout Check";
-        public const string PluginVersion = "2.1.0";
+        public const string PluginVersion = "2.1.1";
 
         internal static ManualLogSource Logger;
         internal static ConfigEntry<bool> ShowBadges;

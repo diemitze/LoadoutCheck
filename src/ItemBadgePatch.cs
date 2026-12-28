@@ -6,19 +6,38 @@ using UnityEngine.UI;
 
 namespace LoadoutCheck
 {
+    // item views are pooled, so badges have to go when one is returned, not only when it is reused
+    [HarmonyPatch(typeof(ItemView), nameof(ItemView.Kill))]
+    internal static class ItemBadgeKillPatch
+    {
+        [HarmonyPostfix]
+        private static void Postfix(ItemView __instance) => ItemBadgePatch.Clear(__instance);
+    }
+
     [HarmonyPatch(typeof(ItemView), nameof(ItemView.NewItemView))]
     internal static class ItemBadgePatch
     {
         private const string RootName = "LC_Badges";
+
+        internal static void Clear(ItemView view)
+        {
+            var t = view.transform;
+            for (int i = t.childCount - 1; i >= 0; i--)
+            {
+                var child = t.GetChild(i);
+                if (child.name != RootName) continue;
+                // Destroy is deferred, detach now so nothing finds or shows it this frame
+                child.SetParent(null, false);
+                Object.Destroy(child.gameObject);
+            }
+        }
 
         [HarmonyPostfix]
         private static void Postfix(ItemView __instance, Item item)
         {
             if (__instance.TryCast<GridItemView>() == null) return;
 
-            // item views are pooled, so a reused one may still carry the last item's badges
-            var old = __instance.transform.Find(RootName);
-            if (old != null) Object.Destroy(old.gameObject);
+            Clear(__instance);
 
             if (!Plugin.ShowBadges.Value || item == null) return;
 
