@@ -2,7 +2,9 @@ using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
+using BepInEx.Unity.IL2CPP.Configuration;
 using HarmonyLib;
+using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
 
 namespace LoadoutCheck
@@ -17,6 +19,7 @@ namespace LoadoutCheck
 
         internal static ManualLogSource Logger;
         internal static ConfigEntry<bool> ShowBadges;
+        internal static ConfigEntry<KeyboardShortcut> ToggleKey;
         internal static ConfigEntry<bool> ShowRadiation;
         internal static ConfigEntry<int> BadgeSize;
         internal static ConfigEntry<bool> AskBeforeRaid;
@@ -32,6 +35,8 @@ namespace LoadoutCheck
 
             ShowBadges = Config.Bind("Badges", "Show badges", true,
                 "Small icons on meds showing what they fix: heavy bleed, light bleed, fracture, pain, HP, stims, water, food.");
+            ToggleKey = Config.Bind("Badges", "Toggle key", new KeyboardShortcut(KeyCode.F7),
+                "Hides or shows the badges.");
             ShowRadiation = Config.Bind("Badges", "Show radiation badge", false,
                 "Badge on meds that remove radiation exposure. Off by default because vanilla radiation is rare.");
             BadgeSize = Config.Bind("Badges", "Badge size", 20,
@@ -46,6 +51,10 @@ namespace LoadoutCheck
             MinAmmo = Config.Bind("Checklist", "Minimum rounds", 90,
                 new ConfigDescription("Rounds for your weapon's caliber you should carry.", new AcceptableValueRange<int>(10, 500)));
 
+            ShowBadges.SettingChanged += (_, _) => ItemBadgePatch.ApplyVisibility();
+            ClassInjector.RegisterTypeInIl2Cpp<ToggleListener>();
+            AddComponent<ToggleListener>();
+
             _harmony = new Harmony(PluginGuid);
             _harmony.PatchAll(typeof(Plugin).Assembly);
             Logger.LogInfo($"{PluginName} {PluginVersion} loaded");
@@ -56,6 +65,16 @@ namespace LoadoutCheck
             _harmony?.UnpatchSelf();
             Icons.Clear();
             return true;
+        }
+    }
+
+    internal sealed class ToggleListener : MonoBehaviour
+    {
+        public ToggleListener(System.IntPtr ptr) : base(ptr) { }
+
+        private void Update()
+        {
+            if (Plugin.ToggleKey.Value.IsDown()) Plugin.ShowBadges.Value = !Plugin.ShowBadges.Value;
         }
     }
 }

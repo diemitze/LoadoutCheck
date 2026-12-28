@@ -32,6 +32,13 @@ namespace LoadoutCheck
             }
         }
 
+        // searched on demand: keeping references to badge objects can crash the after-raid asset unload
+        internal static void ApplyVisibility()
+        {
+            foreach (var rt in Resources.FindObjectsOfTypeAll<RectTransform>())
+                if (rt.name == RootName) rt.gameObject.SetActive(Plugin.ShowBadges.Value);
+        }
+
         [HarmonyPostfix]
         private static void Postfix(ItemView __instance, Item item)
         {
@@ -39,7 +46,7 @@ namespace LoadoutCheck
 
             Clear(__instance);
 
-            if (!Plugin.ShowBadges.Value || item == null) return;
+            if (item == null) return;
 
             var tags = MedTags.Of(item);
             if (tags == Tag.None) return;
@@ -50,6 +57,7 @@ namespace LoadoutCheck
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
             rt.anchoredPosition = new Vector2(2f, -16f);
             rt.sizeDelta = Vector2.zero;
+            root.SetActive(Plugin.ShowBadges.Value);
 
             float size = Plugin.BadgeSize.Value;
             float x = 0f;
